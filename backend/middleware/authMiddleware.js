@@ -5,14 +5,14 @@ export const protect = async (req, res, next) => {
   try {
     let token;
 
-    // Check HTTP-only cookie first, then Authorization header
-    if (req.cookies && req.cookies.token) {
-      token = req.cookies.token;
-    } else if (
+    // Prefer explicit Bearer Authorization header over cookie so fresh cross-origin logins aren't shadowed by stale cookies
+    if (
       req.headers.authorization &&
       req.headers.authorization.startsWith('Bearer')
     ) {
       token = req.headers.authorization.split(' ')[1];
+    } else if (req.cookies && req.cookies.token) {
+      token = req.cookies.token;
     }
 
     if (!token) {
@@ -65,13 +65,13 @@ export const protect = async (req, res, next) => {
 export const optionalProtect = async (req, res, next) => {
   try {
     let token;
-    if (req.cookies && req.cookies.token) {
-      token = req.cookies.token;
-    } else if (
+    if (
       req.headers.authorization &&
       req.headers.authorization.startsWith('Bearer')
     ) {
       token = req.headers.authorization.split(' ')[1];
+    } else if (req.cookies && req.cookies.token) {
+      token = req.cookies.token;
     }
 
     if (!token) {

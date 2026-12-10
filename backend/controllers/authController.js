@@ -170,10 +170,12 @@ export const logout = async (req, res, next) => {
       });
     }
 
+    const isProduction = process.env.NODE_ENV === 'production' || process.env.COOKIE_SECURE === 'true';
     res.cookie('token', '', {
       httpOnly: true,
       expires: new Date(0),
-      sameSite: 'lax',
+      secure: isProduction,
+      sameSite: process.env.COOKIE_SAME_SITE || (isProduction ? 'none' : 'lax'),
     });
 
     res.status(200).json({

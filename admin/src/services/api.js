@@ -1,7 +1,11 @@
 import axios from 'axios';
 
+const DEFAULT_API_URL = import.meta.env.PROD
+  ? 'https://lost-and-found-backend-07xa.onrender.com/api'
+  : '/api';
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
+  baseURL: import.meta.env.VITE_API_URL || DEFAULT_API_URL,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -25,7 +29,9 @@ api.interceptors.response.use(
       (error.response?.data?.errors && error.response.data.errors[0]?.msg) ||
       error.message ||
       'An unexpected error occurred.';
-    return Promise.reject(new Error(customMessage));
+    const wrappedError = new Error(customMessage);
+    wrappedError.status = error.response?.status;
+    return Promise.reject(wrappedError);
   }
 );
 

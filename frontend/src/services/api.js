@@ -1,7 +1,11 @@
 import axios from 'axios';
 
+const DEFAULT_API_URL = import.meta.env.PROD
+  ? 'https://lost-and-found-backend-07xa.onrender.com/api'
+  : '/api';
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  baseURL: import.meta.env.VITE_API_BASE_URL || DEFAULT_API_URL,
   withCredentials: true, // Crucial for HTTP-only cookie exchange
   headers: {
     'X-Requested-With': 'XMLHttpRequest',

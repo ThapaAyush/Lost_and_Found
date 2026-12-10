@@ -29,6 +29,9 @@ dotenv.config();
 
 const app = express();
 
+// Trust reverse proxy headers (Render / Cloudflare) for accurate rate limiting & protocol detection
+app.set('trust proxy', 1);
+
 // Security Headers
 app.use(
   helmet({

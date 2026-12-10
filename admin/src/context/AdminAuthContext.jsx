@@ -23,9 +23,13 @@ export const AdminAuthProvider = ({ children }) => {
         if (res.data?.success && verifyAdminStatus(res.data?.user)) {
           setAdminUser(res.data.user);
         } else {
+          localStorage.removeItem('admin_token');
           setAdminUser(null);
         }
       } catch (err) {
+        if (err?.status === 401 || err?.status === 403) {
+          localStorage.removeItem('admin_token');
+        }
         setAdminUser(null);
       } finally {
         setLoading(false);
