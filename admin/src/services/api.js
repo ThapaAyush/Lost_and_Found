@@ -6,6 +6,7 @@ const DEFAULT_API_URL = import.meta.env.PROD
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || DEFAULT_API_URL,
+  timeout: 45000,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -37,7 +38,7 @@ api.interceptors.response.use(
 
 export const authAPI = {
   login: (credentials) => api.post('/auth/login', credentials),
-  getMe: () => api.get('/auth/me'),
+  getMe: () => api.get('/auth/me', { timeout: 8000 }),
   logout: () => api.post('/auth/logout'),
 };
 

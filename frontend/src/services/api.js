@@ -6,6 +6,7 @@ const DEFAULT_API_URL = import.meta.env.PROD
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || DEFAULT_API_URL,
+  timeout: 45000,
   withCredentials: true, // Crucial for HTTP-only cookie exchange
   headers: {
     'X-Requested-With': 'XMLHttpRequest',
@@ -43,7 +44,7 @@ export const authAPI = {
   login: (data) => api.post('/auth/login', data),
   signup: (data) => api.post('/auth/signup', data),
   logout: () => api.post('/auth/logout'),
-  getMe: () => api.get('/auth/me'),
+  getMe: () => api.get('/auth/me', { timeout: 8000 }),
   forgotPassword: (data) => api.post('/auth/forgot-password', data),
   resetPassword: (data) => api.post('/auth/reset-password', data),
 };

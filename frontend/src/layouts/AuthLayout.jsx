@@ -7,8 +7,9 @@ import LoadingSpinner from '../components/LoadingSpinner';
 const AuthLayout = () => {
   const { isAuthenticated, loading } = useAuth();
   const location = useLocation();
+  const hasStoredToken = typeof window !== 'undefined' && Boolean(localStorage.getItem('token'));
 
-  if (loading) {
+  if (loading && hasStoredToken) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <LoadingSpinner size="lg" message="Loading..." />
