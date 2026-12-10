@@ -137,14 +137,20 @@ const SignupPage = () => {
     }
 
     setLoading(true);
-    const result = await signup({
-      name: formData.name.trim(),
-      email: formData.email.trim(),
-      phone: formData.phone.trim(),
-      password: formData.password,
-      confirmPassword: formData.confirmPassword,
-    });
-    setLoading(false);
+    let result;
+    try {
+      result = await signup({
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim(),
+        password: formData.password,
+        confirmPassword: formData.confirmPassword,
+      });
+    } catch (err) {
+      result = { success: false, message: err?.message || 'Signup failed. Please try again.' };
+    } finally {
+      setLoading(false);
+    }
 
     if (result.success) {
       navigate('/dashboard', { replace: true });

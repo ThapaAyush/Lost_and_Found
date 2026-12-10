@@ -67,18 +67,27 @@ const LoginPage = () => {
     }
 
     setLoading(true);
-    const result = await login(email.trim(), password);
-    setLoading(false);
+    let result;
+    try {
+      result = await login(email.trim(), password);
+    } catch (err) {
+      result = { success: false, message: err?.message || 'Login failed. Please try again.' };
+    } finally {
+      setLoading(false);
+    }
 
     if (result.success) {
       const destination = location.state?.from?.pathname || '/dashboard';
       navigate(destination, { replace: true });
     } else {
-      setGeneralError(result.message || 'Invalid email or password.');
-      setErrors({
-        email: 'Please check your email address',
-        password: 'Or verify your password is correct',
-      });
+      const msg = result.message || 'Invalid email or password.';
+      setGeneralError(msg);
+      if (/invalid|password|email/i.test(msg)) {
+        setErrors({
+          email: 'Please check your email address',
+          password: 'Or verify your password is correct',
+        });
+      }
     }
   };
 

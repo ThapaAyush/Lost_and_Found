@@ -6,7 +6,7 @@ const DEFAULT_API_URL = import.meta.env.PROD
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || DEFAULT_API_URL,
-  timeout: 45000,
+  timeout: 20000,
   withCredentials: true, // Crucial for HTTP-only cookie exchange
   headers: {
     'X-Requested-With': 'XMLHttpRequest',
@@ -26,11 +26,19 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    const isTimeoutOrNetwork =
+      error.code === 'ECONNABORTED' ||
+      error.code === 'ERR_NETWORK' ||
+      (!error.response && error.message);
+
+    const friendlyNetworkMessage =
+      'Unable to reach the backend server (connection timed out or server offline). Please verify the backend service and MongoDB connection.';
+
     const customError = {
       message:
         error.response?.data?.message ||
         error.response?.data?.errors?.join(', ') ||
-        error.message ||
+        (isTimeoutOrNetwork ? friendlyNetworkMessage : error.message) ||
         'An unexpected network error occurred',
       status: error.response?.status,
       data: error.response?.data,
@@ -44,7 +52,7 @@ export const authAPI = {
   login: (data) => api.post('/auth/login', data),
   signup: (data) => api.post('/auth/signup', data),
   logout: () => api.post('/auth/logout'),
-  getMe: () => api.get('/auth/me', { timeout: 8000 }),
+  getMe: () => api.get('/auth/me', { timeout: 6000 }),
   forgotPassword: (data) => api.post('/auth/forgot-password', data),
   resetPassword: (data) => api.post('/auth/reset-password', data),
 };

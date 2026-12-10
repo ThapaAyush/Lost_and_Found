@@ -53,16 +53,54 @@ export const ensurePermanentAdmin = async () => {
   }
 };
 
+let lastDbError = null;
+
+export const getDBStatus = () => ({
+  connected: mongoose.connection.readyState === 1,
+  readyState: mongoose.connection.readyState,
+  error: lastDbError,
+});
+
 export const connectDB = async () => {
+  const primaryUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/lost_and_found';
+  const dbName = process.env.DB_NAME || 'lost_and_found';
+
   try {
-    const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/lost_and_found';
-    const conn = await mongoose.connect(uri, {
-      dbName: process.env.DB_NAME || 'lost_and_found',
+    const conn = await mongoose.connect(primaryUri, {
+      dbName,
+      serverSelectionTimeoutMS: 5000,
     });
+    lastDbError = null;
     console.log(`[Database] MongoDB Connected: ${conn.connection.host} (DB: ${conn.connection.name})`);
     await ensurePermanentAdmin();
+    return true;
   } catch (error) {
+    lastDbError = error.message;
     console.error(`[Database Error] ${error.message}`);
-    process.exit(1);
+
+    // In local development, automatically fall back to local MongoDB if remote Atlas DNS/connection fails
+    if (
+      process.env.NODE_ENV !== 'production' &&
+      primaryUri !== 'mongodb://127.0.0.1:27017/lost_and_found' &&
+      !primaryUri.includes('127.0.0.1') &&
+      !primaryUri.includes('localhost')
+    ) {
+      try {
+        console.log('[Database] Falling back to local MongoDB at mongodb://127.0.0.1:27017...');
+        const localConn = await mongoose.connect('mongodb://127.0.0.1:27017', {
+          dbName,
+          serverSelectionTimeoutMS: 3000,
+        });
+        lastDbError = null;
+        console.log(`[Database] Local MongoDB Connected: ${localConn.connection.host} (DB: ${localConn.connection.name})`);
+        await ensurePermanentAdmin();
+        return true;
+      } catch (localErr) {
+        lastDbError = `${error.message} (local fallback also failed: ${localErr.message})`;
+        console.error(`[Database Local Fallback Error] ${localErr.message}`);
+      }
+    }
+
+    return false;
   }
 };

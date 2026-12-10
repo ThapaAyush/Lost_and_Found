@@ -39,8 +39,14 @@ const AdminLoginPage = () => {
     }
 
     setLoading(true);
-    const result = await login(email.trim(), password);
-    setLoading(false);
+    let result;
+    try {
+      result = await login(email.trim(), password);
+    } catch (err) {
+      result = { success: false, message: err?.message || 'Authentication failed. Please try again.' };
+    } finally {
+      setLoading(false);
+    }
 
     if (result.success) {
       navigate('/', { replace: true });

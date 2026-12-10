@@ -6,7 +6,7 @@ const DEFAULT_API_URL = import.meta.env.PROD
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || DEFAULT_API_URL,
-  timeout: 45000,
+  timeout: 20000,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -25,10 +25,18 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    const isTimeoutOrNetwork =
+      error.code === 'ECONNABORTED' ||
+      error.code === 'ERR_NETWORK' ||
+      (!error.response && error.message);
+
+    const friendlyNetworkMessage =
+      'Unable to reach the backend server (connection timed out or server offline). Please verify the backend service and MongoDB connection.';
+
     const customMessage =
       error.response?.data?.message ||
       (error.response?.data?.errors && error.response.data.errors[0]?.msg) ||
-      error.message ||
+      (isTimeoutOrNetwork ? friendlyNetworkMessage : error.message) ||
       'An unexpected error occurred.';
     const wrappedError = new Error(customMessage);
     wrappedError.status = error.response?.status;
@@ -38,7 +46,7 @@ api.interceptors.response.use(
 
 export const authAPI = {
   login: (credentials) => api.post('/auth/login', credentials),
-  getMe: () => api.get('/auth/me', { timeout: 8000 }),
+  getMe: () => api.get('/auth/me', { timeout: 6000 }),
   logout: () => api.post('/auth/logout'),
 };
 

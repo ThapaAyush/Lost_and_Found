@@ -6,8 +6,9 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import mongoose from 'mongoose';
 
-import { connectDB } from './config/db.js';
+import { connectDB, getDBStatus } from './config/db.js';
 import { generalLimiter } from './middleware/rateLimiter.js';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 
@@ -84,9 +85,11 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Root endpoint welcome & status
 app.get('/', (req, res) => {
+  const dbStatus = getDBStatus();
   res.status(200).json({
     success: true,
     message: 'Lost & Found Community Platform API is running successfully',
+    database: dbStatus.connected ? 'connected' : 'disconnected',
     health: '/api/health',
     endpoints: {
       health: '/api/health',
@@ -100,11 +103,28 @@ app.get('/', (req, res) => {
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
+  const dbStatus = getDBStatus();
   res.status(200).json({
-    status: 'healthy',
+    status: dbStatus.connected ? 'healthy' : 'degraded',
+    database: dbStatus.connected ? 'connected' : 'disconnected',
+    databaseError: dbStatus.connected ? undefined : dbStatus.error,
     timestamp: new Date(),
     service: 'Lost & Found API',
   });
+});
+
+// Fail fast with 503 if MongoDB is disconnected so requests never hang indefinitely
+app.use('/api', (req, res, next) => {
+  if (req.path === '/health') return next();
+  if (mongoose.connection.readyState !== 1) {
+    const dbStatus = getDBStatus();
+    return res.status(503).json({
+      success: false,
+      message: 'Database is currently unavailable. Please verify the MongoDB connection.',
+      detail: dbStatus.error || undefined,
+    });
+  }
+  next();
 });
 
 // Mount Application Routes
@@ -126,11 +146,17 @@ const PORT = process.env.PORT || 5000;
 
 // Start server only when not imported as a test module
 if (process.env.NODE_ENV !== 'test') {
-  connectDB().then(() => {
-    app.listen(PORT, () => {
-      console.log(`[Lost & Found Server] Running on http://localhost:${PORT}`);
-    });
+  app.listen(PORT, () => {
+    console.log(`[Lost & Found Server] Running on http://localhost:${PORT}`);
   });
+
+  // Connect to MongoDB without blocking HTTP port binding; retry periodically if offline
+  connectDB();
+  setInterval(() => {
+    if (mongoose.connection.readyState === 0) {
+      connectDB();
+    }
+  }, 15000);
 }
 
 export default app;
